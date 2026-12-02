@@ -23,7 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 import com.quicknotes.app.ui.components.EmptyHint
+import com.quicknotes.app.ui.components.PlainSearchField
 import com.quicknotes.app.ui.components.SourceAvatar
 import com.quicknotes.app.ui.theme.Nocturne
 
@@ -33,28 +35,16 @@ fun SearchScreen(viewModel: SearchViewModel) {
     val results by viewModel.results.collectAsState()
 
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .background(Nocturne.Surface, RoundedCornerShape(12.dp))
-                .border(1.dp, Nocturne.AccentBorder, RoundedCornerShape(12.dp))
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(Icons.Filled.Search, contentDescription = null, tint = Nocturne.AccentText)
-            Column(Modifier.weight(1f)) {
-                if (query.isEmpty()) {
-                    Text("Título, conteúdo, tag ou pasta", color = Nocturne.TextMuted, fontSize = 14.sp)
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = viewModel::onQueryChange,
-                    textStyle = TextStyle(color = Nocturne.TextPrimary, fontSize = 14.sp),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Nocturne.Accent)
-                )
-            }
-        }
+        PlainSearchField(
+            value = query,
+            onValueChange = viewModel::onQueryChange,
+            placeholder = "Título, conteúdo, tag ou pasta",
+            icon = Icons.Filled.Search,
+            borderColor = Nocturne.AccentBorder,
+            modifier = Modifier.fillMaxWidth().testTag("search_field_container"),
+            fieldModifier = Modifier.testTag("search_field"),
+            horizontalPadding = 14.dp, verticalPadding = 11.dp, iconSpacing = 10.dp
+        )
 
         Text(
             "${results.size} ${if (results.size == 1) "resultado" else "resultados"}",

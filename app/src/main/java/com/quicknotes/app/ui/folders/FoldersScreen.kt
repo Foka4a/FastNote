@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quicknotes.app.ui.components.EmptyHint
+import com.quicknotes.app.ui.components.PlainSearchField
 import com.quicknotes.app.ui.theme.Nocturne
 
 @Composable
@@ -46,26 +47,14 @@ fun FoldersScreen(viewModel: FoldersViewModel, onFolderClick: (Long) -> Unit = {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
-            Row(
-                Modifier
-                    .weight(1f)
-                    .background(Nocturne.Surface, RoundedCornerShape(12.dp))
-                    .border(1.dp, Nocturne.BorderSubtle, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 13.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.CreateNewFolder, contentDescription = null, tint = Nocturne.AccentText)
-                Box {
-                    if (newFolder.isEmpty()) Text("nova pasta", color = Nocturne.TextMuted, fontSize = 14.sp)
-                    BasicTextField(
-                        value = newFolder, onValueChange = { newFolder = it },
-                        textStyle = TextStyle(color = Nocturne.TextPrimary, fontSize = 14.sp),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Nocturne.Accent),
-                        modifier = Modifier.testTag("new_folder_field")
-                    )
-                }
-            }
+            PlainSearchField(
+                value = newFolder, onValueChange = { newFolder = it },
+                placeholder = "nova pasta",
+                icon = Icons.Filled.CreateNewFolder,
+                borderColor = Nocturne.BorderSubtle,
+                modifier = Modifier.weight(1f).testTag("new_folder_field_container"),
+                fieldModifier = Modifier.testTag("new_folder_field")
+            )
             Text(
                 "Criar", color = Nocturne.AccentText, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier

@@ -4,7 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -26,14 +28,13 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -44,6 +45,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -51,31 +54,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quicknotes.app.ui.components.EmptyHint
 import com.quicknotes.app.ui.components.FilledChip
-import com.quicknotes.app.ui.components.LocalSnackbarHostState
+import com.quicknotes.app.domain.model.Folder
+import com.quicknotes.app.ui.components.SelectionHost
 import com.quicknotes.app.ui.components.SourceAvatar
 import com.quicknotes.app.ui.theme.Nocturne
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
-fun InboxScreen(viewModel: InboxViewModel, onNoteClick: (Long) -> Unit) {
+fun InboxScreen(viewModel: InboxViewModel, onNoteClick: (Long) -> Unit, folders: List<Folder> = emptyList()) {
     val notes by viewModel.notes.collectAsState()
-    val selected by viewModel.selected.collectAsState()
-    val snackbarHostState = LocalSnackbarHostState.current
+    val selection = viewModel.selection
+    val selected by selection.selected.collectAsState()
 
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
-            val result = snackbarHostState.showSnackbar(
-                message = event.message,
-                actionLabel = if (event.undo != null) "DESFAZER" else null
-            )
-            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) event.undo?.invoke()
-        }
-    }
-
-    Box(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
+        SelectionHost(selection, folders, notes.map { it.note.id })
         LazyColumn(
-            modifier = Modifier.testTag("inbox_list").fillMaxSize(),
+            modifier = Modifier.testTag("inbox_list").weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
         ) {
             item {
@@ -93,23 +88,24 @@ fun InboxScreen(viewModel: InboxViewModel, onNoteClick: (Long) -> Unit) {
                     ) {
                         Text("${notes.size} para revisar", color = Nocturne.AccentText, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                     }
-                    Text(
-                        if (selected.isEmpty()) "Selecionar" else "Cancelar",
-                        color = Nocturne.TextSecondary,
-                        fontSize = 11.5.sp,
-                        modifier = Modifier
-                            .border(1.dp, Nocturne.BorderSubtle, RoundedCornerShape(999.dp))
-                            .clickable { viewModel.selectAll() }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
+                    Box(Modifier.minimumInteractiveComponentSize().clickable { selection.selectAll() }, contentAlignment = Alignment.Center) {
+                        Text(
+                            if (selected.isEmpty()) "Selecionar" else "Cancelar",
+                            color = Nocturne.TextSecondary,
+                            fontSize = 11.5.sp,
+                            modifier = Modifier
+                                .border(1.dp, Nocturne.BorderSubtle, RoundedCornerShape(999.dp))
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
                 }
             }
             items(notes, key = { it.note.id }) { item ->
                 SwipeableInboxCard(
                     item = item,
                     isSelected = item.note.id in selected,
-                    onOpen = { if (selected.isNotEmpty()) viewModel.toggleSelect(item.note.id) else onNoteClick(item.note.id) },
-                    onToggleSelect = { viewModel.toggleSelect(item.note.id) },
+                    onOpen = { if (selected.isNotEmpty()) selection.toggle(item.note.id) else onNoteClick(item.note.id) },
+                    onToggleSelect = { selection.toggle(item.note.id) },
                     onFavorite = { viewModel.setFavorite(item.note.id, !item.note.favorite) },
                     onArchive = { viewModel.setArchived(item.note.id, true) }
                 )
@@ -121,53 +117,10 @@ fun InboxScreen(viewModel: InboxViewModel, onNoteClick: (Long) -> Unit) {
                 )
             }
         }
-
-        if (selected.isNotEmpty()) {
-            SelectionBar(
-                count = selected.size,
-                onFavorite = viewModel::batchFavorite,
-                onArchive = viewModel::batchArchive,
-                onDelete = viewModel::batchDelete,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
-            )
-        }
     }
 }
 
-@Composable
-private fun SelectionBar(
-    count: Int,
-    onFavorite: () -> Unit,
-    onArchive: () -> Unit,
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(Nocturne.SurfaceElevated, RoundedCornerShape(14.dp))
-            .border(1.dp, Nocturne.AccentBorder, RoundedCornerShape(14.dp))
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text("$count", color = Nocturne.AccentText, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 6.dp))
-        BatchAction("Favoritar", Icons.Filled.Star, onFavorite, Modifier.weight(1f))
-        BatchAction("Arquivar", Icons.Filled.Archive, onArchive, Modifier.weight(1f))
-        BatchAction("Excluir", Icons.Filled.Delete, onDelete, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun BatchAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.clickable(onClick = onClick).padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(icon, contentDescription = label, tint = Nocturne.TextPrimary.copy(alpha = .8f), modifier = Modifier.size(17.dp))
-        Text(label, color = Nocturne.TextPrimary.copy(alpha = .8f), fontSize = 9.5.sp)
-    }
-}
-
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SwipeableInboxCard(
     item: InboxNoteUi,
@@ -225,12 +178,8 @@ private fun SwipeableInboxCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val avatarBg = if (isSelected) Nocturne.Accent else Nocturne.TextPrimary.copy(alpha = .06f)
-            Box(
-                Modifier
-                    .size(30.dp)
-                    .background(avatarBg, CircleShape)
-                    .clickable(onClick = onToggleSelect)
-            ) {
+            Box(Modifier.size(48.dp).clickable(onClick = onToggleSelect), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(30.dp).background(avatarBg, CircleShape)) {
                 if (isSelected) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         BasicText("✓", style = androidx.compose.ui.text.TextStyle(color = Nocturne.OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold))
@@ -241,7 +190,12 @@ private fun SwipeableInboxCard(
                     }
                 }
             }
-            Column(Modifier.weight(1f).clickable(onClick = onOpen)) {
+            }
+            Column(
+                Modifier.weight(1f)
+                    .semantics { this.selected = isSelected }
+                    .combinedClickable(onClick = onOpen, onLongClick = onToggleSelect, onLongClickLabel = "Selecionar")
+            ) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         note.title.ifBlank { note.content.take(40) },

@@ -2,7 +2,9 @@ package com.quicknotes.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -25,6 +29,7 @@ import com.quicknotes.app.ui.theme.Nocturne
 
 /** Shared card for a note in a flat list (Favorites, Archive): title/content, a meta line, and
  *  one trailing action (unstar, restore) — the "isList" style from the QuickNotes design. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NoteListRow(
     title: String,
@@ -34,19 +39,25 @@ fun NoteListRow(
     actionDescription: String,
     onClick: () -> Unit,
     onAction: () -> Unit,
-    actionTint: androidx.compose.ui.graphics.Color = Nocturne.TextSecondary
+    actionTint: androidx.compose.ui.graphics.Color = Nocturne.TextSecondary,
+    selected: Boolean = false,
+    onLongClick: (() -> Unit)? = null
 ) {
     Row(
         Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .background(Nocturne.Surface, RoundedCornerShape(12.dp))
-            .border(1.dp, Nocturne.BorderSubtle, RoundedCornerShape(12.dp))
+            .border(1.dp, if (selected) Nocturne.AccentBorder else Nocturne.BorderSubtle, RoundedCornerShape(12.dp))
             .padding(13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f).clickable(onClick = onClick)) {
+        Column(
+            Modifier.weight(1f)
+                .semantics { this.selected = selected }
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Selecionar")
+        ) {
             Text(title.ifBlank { content.take(40) }, color = Nocturne.TextPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
             if (content.isNotBlank()) {
                 Text(
@@ -59,7 +70,7 @@ fun NoteListRow(
         }
         Row(
             Modifier
-                .size(36.dp)
+                .size(48.dp)
                 .background(androidx.compose.ui.graphics.Color.Transparent, CircleShape)
                 .clickable(onClick = onAction),
             horizontalArrangement = Arrangement.Center,
