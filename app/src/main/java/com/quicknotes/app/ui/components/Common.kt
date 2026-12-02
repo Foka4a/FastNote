@@ -5,7 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -18,9 +20,15 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -113,6 +121,53 @@ fun AddableChip(label: String, onClick: () -> Unit, modifier: Modifier = Modifie
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 6.dp)
     )
+}
+
+/**
+ * Boxed single-line text field whose whole surface (icon, padding, empty area) focuses the input.
+ * [fieldModifier] goes on the BasicTextField itself (e.g. a testTag).
+ */
+@Composable
+fun PlainSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    borderColor: Color,
+    modifier: Modifier = Modifier,
+    fieldModifier: Modifier = Modifier,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 13.dp,
+    verticalPadding: androidx.compose.ui.unit.Dp = 10.dp,
+    iconSpacing: androidx.compose.ui.unit.Dp = 9.dp
+) {
+    val focusRequester = remember { FocusRequester() }
+    Row(
+        modifier
+            .background(Nocturne.Surface, RoundedCornerShape(12.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                focusRequester.requestFocus()
+            }
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(iconSpacing),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = Nocturne.AccentText)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = TextStyle(color = Nocturne.TextPrimary, fontSize = 14.sp),
+            cursorBrush = SolidColor(Nocturne.Accent),
+            modifier = fieldModifier.weight(1f).fillMaxWidth().focusRequester(focusRequester),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isEmpty()) Text(placeholder, color = Nocturne.TextMuted, fontSize = 14.sp)
+                    inner()
+                }
+            }
+        )
+    }
 }
 
 @Composable
