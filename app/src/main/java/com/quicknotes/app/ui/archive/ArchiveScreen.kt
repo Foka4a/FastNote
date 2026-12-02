@@ -25,7 +25,7 @@ fun ArchiveScreen(viewModel: ArchiveViewModel, onNoteClick: (Long) -> Unit = {},
     val selection = viewModel.selection
     val selected by selection.selected.collectAsState()
     Column(Modifier.fillMaxSize()) {
-    SelectionHost(selection, folders, archive = false)
+    SelectionHost(selection, folders, notes.map { it.id }, archive = false)
     LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         items(notes, key = { it.id }) { note ->
             NoteListRow(

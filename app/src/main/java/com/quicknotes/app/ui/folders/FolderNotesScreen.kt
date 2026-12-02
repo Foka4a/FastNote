@@ -26,7 +26,7 @@ fun FolderNotesScreen(viewModel: FolderNotesViewModel, onNoteClick: (Long) -> Un
     val selection = viewModel.selection
     val selected by selection.selected.collectAsState()
     Column(Modifier.fillMaxSize()) {
-    SelectionHost(selection, folders)
+    SelectionHost(selection, folders, notes.map { it.id })
     LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).testTag("folder_notes_list")) {
         items(notes, key = { it.id }) { note ->
             // ponytail: NoteListRow requires an action; the chevron just opens the note too.
@@ -34,7 +34,7 @@ fun FolderNotesScreen(viewModel: FolderNotesViewModel, onNoteClick: (Long) -> Un
                 title = note.title, content = note.content, meta = noteMeta(note.captureSource, note.updatedAt),
                 actionIcon = Icons.Filled.ChevronRight, actionDescription = "Abrir",
                 onClick = { if (selection.active) selection.toggle(note.id) else onNoteClick(note.id) },
-                onAction = { onNoteClick(note.id) },
+                onAction = { if (selection.active) selection.toggle(note.id) else onNoteClick(note.id) },
                 selected = note.id in selected, onLongClick = { selection.toggle(note.id) }
             )
         }

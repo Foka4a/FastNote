@@ -49,7 +49,7 @@ fun TagsScreen(viewModel: TagsViewModel) {
                 placeholder = "nova tag",
                 icon = Icons.Filled.Tag,
                 borderColor = Nocturne.BorderSubtle,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("new_tag_field_container"),
                 fieldModifier = Modifier.testTag("new_tag_field")
             )
             Text(

@@ -79,6 +79,12 @@ class NoteSelection(
 
     fun clear() { _selected.value = emptySet() }
 
+    /** Drops selected ids that are no longer in the visible list (archived, deleted, unfavorited...). */
+    fun prune() {
+        val visible = current().map { it.id }.toSet()
+        _selected.value = _selected.value.filterTo(HashSet()) { it in visible }
+    }
+
     fun anyNotFavorite() = current().any { it.id in _selected.value && !it.favorite }
 
     fun emit(message: String, undo: (() -> Unit)? = null) { _events.tryEmit(UiEvent(message, undo)) }
@@ -108,7 +114,10 @@ class NoteSelection(
         }
     }
 
-    private fun takeIds() = _selected.value.also { _selected.value = emptySet() }
+    private fun takeIds(): Set<Long> {
+        prune()
+        return _selected.value.also { _selected.value = emptySet() }
+    }
 
     private fun batch(one: String, many: String, action: suspend (Long) -> Unit) {
         val ids = takeIds()
@@ -127,12 +136,14 @@ class NoteSelection(
 fun SelectionHost(
     selection: NoteSelection,
     folders: List<Folder>,
+    visibleIds: List<Long>,
     archive: Boolean = true
 ) {
     val selected by selection.selected.collectAsState()
     val snackbarHostState = LocalSnackbarHostState.current
     var pickFolder by remember { mutableStateOf(false) }
 
+    LaunchedEffect(visibleIds) { selection.prune() }
     BackHandler(enabled = selected.isNotEmpty()) { selection.clear() }
     DisposableEffect(selection) { onDispose { selection.clear() } }
     LaunchedEffect(selection) {

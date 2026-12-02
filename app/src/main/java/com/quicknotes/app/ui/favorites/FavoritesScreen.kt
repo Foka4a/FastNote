@@ -26,7 +26,7 @@ fun FavoritesScreen(viewModel: FavoritesViewModel, onNoteClick: (Long) -> Unit =
     val selection = viewModel.selection
     val selected by selection.selected.collectAsState()
     Column(Modifier.fillMaxSize()) {
-    SelectionHost(selection, folders)
+    SelectionHost(selection, folders, notes.map { it.id })
     LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         items(notes, key = { it.id }) { note ->
             NoteListRow(

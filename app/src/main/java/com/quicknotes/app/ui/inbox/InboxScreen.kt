@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,7 +68,7 @@ fun InboxScreen(viewModel: InboxViewModel, onNoteClick: (Long) -> Unit, folders:
     val selected by selection.selected.collectAsState()
 
     Column(Modifier.fillMaxSize()) {
-        SelectionHost(selection, folders)
+        SelectionHost(selection, folders, notes.map { it.note.id })
         LazyColumn(
             modifier = Modifier.testTag("inbox_list").weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
@@ -87,15 +88,16 @@ fun InboxScreen(viewModel: InboxViewModel, onNoteClick: (Long) -> Unit, folders:
                     ) {
                         Text("${notes.size} para revisar", color = Nocturne.AccentText, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                     }
-                    Text(
-                        if (selected.isEmpty()) "Selecionar" else "Cancelar",
-                        color = Nocturne.TextSecondary,
-                        fontSize = 11.5.sp,
-                        modifier = Modifier
-                            .border(1.dp, Nocturne.BorderSubtle, RoundedCornerShape(999.dp))
-                            .clickable { selection.selectAll() }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
+                    Box(Modifier.minimumInteractiveComponentSize().clickable { selection.selectAll() }, contentAlignment = Alignment.Center) {
+                        Text(
+                            if (selected.isEmpty()) "Selecionar" else "Cancelar",
+                            color = Nocturne.TextSecondary,
+                            fontSize = 11.5.sp,
+                            modifier = Modifier
+                                .border(1.dp, Nocturne.BorderSubtle, RoundedCornerShape(999.dp))
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
                 }
             }
             items(notes, key = { it.note.id }) { item ->
@@ -176,12 +178,8 @@ private fun SwipeableInboxCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val avatarBg = if (isSelected) Nocturne.Accent else Nocturne.TextPrimary.copy(alpha = .06f)
-            Box(
-                Modifier
-                    .size(30.dp)
-                    .background(avatarBg, CircleShape)
-                    .clickable(onClick = onToggleSelect)
-            ) {
+            Box(Modifier.size(48.dp).clickable(onClick = onToggleSelect), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(30.dp).background(avatarBg, CircleShape)) {
                 if (isSelected) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         BasicText("✓", style = androidx.compose.ui.text.TextStyle(color = Nocturne.OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold))
@@ -191,6 +189,7 @@ private fun SwipeableInboxCard(
                         SourceAvatarInline(note.captureSource)
                     }
                 }
+            }
             }
             Column(
                 Modifier.weight(1f)

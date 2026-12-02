@@ -52,7 +52,7 @@ fun FoldersScreen(viewModel: FoldersViewModel, onFolderClick: (Long) -> Unit = {
                 placeholder = "nova pasta",
                 icon = Icons.Filled.CreateNewFolder,
                 borderColor = Nocturne.BorderSubtle,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("new_folder_field_container"),
                 fieldModifier = Modifier.testTag("new_folder_field")
             )
             Text(

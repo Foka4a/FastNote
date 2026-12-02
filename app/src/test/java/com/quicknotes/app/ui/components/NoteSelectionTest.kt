@@ -107,4 +107,25 @@ class NoteSelectionTest {
         assertEquals(setOf(a, b), repo.notes.value.map { it.id }.toSet())
         assertEquals("A", repo.getNote(a)!!.title)
     }
+
+    @Test
+    fun pruneDropsIdsThatLeftTheListAndExitsModeWhenEmpty() = runTest {
+        val a = note("A"); val b = note("B")
+        selection.toggle(a); selection.toggle(b)
+        repo.deleteNote(a)
+        selection.prune()
+        assertEquals(setOf(b), selection.selected.value)
+        repo.deleteNote(b)
+        selection.prune()
+        assertFalse(selection.active)
+    }
+
+    @Test
+    fun batchIgnoresSelectedIdsNoLongerInTheList() = runTest {
+        val a = note("A"); val b = note("B")
+        selection.toggle(a); selection.toggle(b)
+        repo.deleteNote(a)
+        selection.delete() // no prune call in between
+        assertEquals("1 nota excluída", events.last().message)
+    }
 }

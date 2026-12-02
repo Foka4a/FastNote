@@ -41,7 +41,7 @@ fun SearchScreen(viewModel: SearchViewModel) {
             placeholder = "Título, conteúdo, tag ou pasta",
             icon = Icons.Filled.Search,
             borderColor = Nocturne.AccentBorder,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("search_field_container"),
             fieldModifier = Modifier.testTag("search_field"),
             horizontalPadding = 14.dp, verticalPadding = 11.dp, iconSpacing = 10.dp
         )
