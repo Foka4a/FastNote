@@ -223,7 +223,7 @@ fun QuickNotesNavHost(
                 ) {
                     composable("inbox") {
                         val vm: InboxViewModel = viewModel(factory = factory)
-                        InboxScreen(vm, onNoteClick = { id -> navController.navigate("editor?noteId=$id") })
+                        InboxScreen(vm, onNoteClick = { id -> navController.navigate("editor?noteId=$id") }, folders = folders)
                     }
                     composable(
                         EDITOR_ROUTE,
@@ -270,15 +270,15 @@ fun QuickNotesNavHost(
                     composable(FOLDER_ROUTE, arguments = listOf(navArgument("folderId") { type = NavType.LongType })) { backStackEntry ->
                         val folderId = backStackEntry.arguments!!.getLong("folderId")
                         val vm: FolderNotesViewModel = viewModel(factory = folderNotesViewModelFactory(container, folderId))
-                        FolderNotesScreen(vm, onNoteClick = { id -> navController.navigate("editor?noteId=$id") })
+                        FolderNotesScreen(vm, onNoteClick = { id -> navController.navigate("editor?noteId=$id") }, folders = folders)
                     }
                     composable("favorites") {
                         val vm: FavoritesViewModel = viewModel(factory = factory)
-                        FavoritesScreen(vm, onNoteClick = { id -> navController.navigate("editor?noteId=$id") })
+                        FavoritesScreen(vm, onNoteClick = { id -> navController.navigate("editor?noteId=$id") }, folders = folders)
                     }
                     composable("archive") {
                         val vm: ArchiveViewModel = viewModel(factory = factory)
-                        ArchiveScreen(vm, onNoteClick = { id -> navController.navigate("editor?noteId=$id") })
+                        ArchiveScreen(vm, onNoteClick = { id -> navController.navigate("editor?noteId=$id") }, folders = folders)
                     }
                     composable("settings") {
                         val vm: SettingsViewModel = viewModel(factory = factory)
